@@ -1,0 +1,268 @@
+-- Create table for farmers
+CREATE TABLE Farmers (
+    farmer_id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    contact VARCHAR(50)
+);
+
+-- Create table for crops
+CREATE TABLE Crops (
+    crop_id INT AUTO_INCREMENT PRIMARY KEY,
+    crop_name VARCHAR(100) NOT NULL,
+    season VARCHAR(50)
+);
+
+-- Create table for farms
+CREATE TABLE Farms (
+    farm_id INT AUTO_INCREMENT PRIMARY KEY,
+    farmer_id INT,
+    crop_id INT,
+    area_in_acres DECIMAL(5,2),
+    harvest_year YEAR,
+    FOREIGN KEY (farmer_id) REFERENCES Farmers(farmer_id),
+    FOREIGN KEY (crop_id) REFERENCES Crops(crop_id)
+);
+
+-- Insert sample data into Farmers
+INSERT INTO Farmers (name, contact) VALUES
+('Somu', '555-1234'),
+('Reddy', '555-5678');
+
+-- Insert sample data into Crops
+INSERT INTO Crops (crop_name, season) VALUES
+('Wheat', 'Winter'),
+('Corn', 'Summer');
+
+-- Insert sample data into Farms
+INSERT INTO Farms (farmer_id, crop_id, area_in_acres, harvest_year) VALUES
+(1, 1, 15.5, 2023),
+(2, 2, 20.0, 2023);
+
+-- Query: List all farms with farmer name, crop, and area
+SELECT f.farm_id, fa.name AS farmer_name, c.crop_name, f.area_in_acres, f.harvest_year
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id;
+-- Query: Find average farm area per crop
+SELECT c.crop_name, AVG(f.area_in_acres) AS avg_area
+FROM Farms f
+JOIN Crops c ON f.crop_id = c.crop_id
+GROUP BY c.crop_name;
+
+-- Query: List farmers who have more than one farm
+SELECT fa.name AS farmer_name, COUNT(f.farm_id) AS farm_count
+FROM Farmers fa
+JOIN Farms f ON fa.farmer_id = f.farmer_id
+GROUP BY fa.name
+HAVING COUNT(f.farm_id) > 1;
+
+-- Query: Find total area of farms per season
+SELECT c.season, SUM(f.area_in_acres) AS total_area
+FROM Farms f
+JOIN Crops c ON f.crop_id = c.crop_id
+GROUP BY c.season;
+
+-- Query: Show farms with area greater than average
+SELECT f.farm_id, fa.name AS farmer_name, c.crop_name, f.area_in_acres
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id
+WHERE f.area_in_acres > (SELECT AVG(area_in_acres) FROM Farms);
+
+-- Query: List all crops and their associated farmers
+SELECT c.crop_name, GROUP_CONCAT(fa.name) AS farmers
+FROM Crops c
+LEFT JOIN Farms f ON c.crop_id = f.crop_id
+LEFT JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+GROUP BY c.crop_name;
+-- Query: Find total number of farms per farmer
+SELECT fa.name AS farmer_name, COUNT(f.farm_id) AS total_farms
+FROM Farmers fa
+LEFT JOIN Farms f ON fa.farmer_id = f.farmer_id
+GROUP BY fa.name;
+
+-- Query: List crops grown in multiple seasons
+SELECT c.crop_name, COUNT(DISTINCT c.season) AS season_count
+FROM Crops c
+JOIN Farms f ON c.crop_id = f.crop_id
+GROUP BY c.crop_name
+HAVING COUNT(DISTINCT c.season) > 1;
+
+-- Query: Find the most productive farmer by total farm area
+SELECT fa.name AS farmer_name, SUM(f.area_in_acres) AS total_area
+FROM Farmers fa
+JOIN Farms f ON fa.farmer_id = f.farmer_id
+GROUP BY fa.name
+ORDER BY total_area DESC
+LIMIT 1;
+
+-- Query: Show farms with harvest year 2023 and area greater than 10 acres
+SELECT f.farm_id, fa.name AS farmer_name, c.crop_name, f.area_in_acres
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id
+WHERE f.harvest_year = 2023 AND f.area_in_acres > 10;
+
+-- Query: List farmers with no farms
+SELECT name AS farmer_name
+FROM Farmers
+WHERE farmer_id NOT IN (SELECT farmer_id FROM Farms);
+
+-- Query: Find crops with average area greater than 15 acres
+SELECT c.crop_name, AVG(f.area_in_acres) AS avg_area
+FROM Crops c
+JOIN Farms f ON c.crop_id = f.crop_id
+GROUP BY c.crop_name
+HAVING AVG(f.area_in_acres) > 15;
+
+-- Query: Show seasonal crop distribution
+SELECT c.season, COUNT(f.farm_id) AS farm_count, SUM(f.area_in_acres) AS total_area
+FROM Farms f
+JOIN Crops c ON f.crop_id = c.crop_id
+GROUP BY c.season;
+-- Query: Find the oldest harvest year in the database
+SELECT MIN(harvest_year) AS oldest_year
+FROM Farms;
+
+-- Query: List farms with area between 10 and 20 acres
+SELECT f.farm_id, fa.name AS farmer_name, c.crop_name, f.area_in_acres
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id
+WHERE f.area_in_acres BETWEEN 10 AND 20;
+
+-- Query: Show total farm area by farmer and crop combination
+SELECT fa.name AS farmer_name, c.crop_name, SUM(f.area_in_acres) AS total_area
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id
+GROUP BY fa.name, c.crop_name
+ORDER BY total_area DESC;
+
+-- Query: Find crops that have been grown in all seasons
+SELECT c.crop_name
+FROM Crops c
+WHERE (SELECT COUNT(DISTINCT season) FROM Crops) = 
+      (SELECT COUNT(DISTINCT c2.season) 
+       FROM Farms f2 
+       JOIN Crops c2 ON f2.crop_id = c2.crop_id 
+       WHERE c2.crop_name = c.crop_name);
+
+-- Query: List farmers with farms in multiple years
+SELECT fa.name AS farmer_name, COUNT(DISTINCT f.harvest_year) AS year_count
+FROM Farmers fa
+JOIN Farms f ON fa.farmer_id = f.farmer_id
+GROUP BY fa.name
+HAVING COUNT(DISTINCT f.harvest_year) > 1;
+
+-- Query: Show average farm area by harvest year
+SELECT harvest_year, AVG(area_in_acres) AS avg_area
+FROM Farms
+GROUP BY harvest_year;
+
+-- Query: Find the highest yielding farm per crop
+SELECT c.crop_name, fa.name AS farmer_name, f.area_in_acres
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id
+WHERE f.area_in_acres = (
+    SELECT MAX(f2.area_in_acres)
+    FROM Farms f2
+    JOIN Crops c2 ON f2.crop_id = c2.crop_id
+    WHERE c2.crop_name = c.crop_name
+);
+
+-- Query: List all farmers and their total farm area
+SELECT fa.name AS farmer_name, COALESCE(SUM(f.area_in_acres), 0) AS total_area
+FROM Farmers fa
+LEFT JOIN Farms f ON fa.farmer_id = f.farmer_id
+GROUP BY fa.name;
+
+-- Query: Show crops grown in the most recent harvest year
+SELECT c.crop_name, COUNT(f.farm_id) AS farm_count
+FROM Farms f
+JOIN Crops c ON f.crop_id = c.crop_id
+WHERE f.harvest_year = (SELECT MAX(harvest_year) FROM Farms)
+GROUP BY c.crop_name;
+
+-- Query: Find the percentage of total farm area for each crop
+SELECT c.crop_name, 
+       SUM(f.area_in_acres) AS crop_area,
+       (SUM(f.area_in_acres) * 100.0 / (SELECT SUM(area_in_acres) FROM Farms)) AS percentage
+FROM Farms f
+JOIN Crops c ON f.crop_id = c.crop_id
+GROUP BY c.crop_name
+ORDER BY percentage DESC;
+-- Query: Find the oldest harvest year in the database
+SELECT MIN(harvest_year) AS oldest_year
+FROM Farms;
+
+-- Query: List farms with area between 10 and 20 acres
+SELECT f.farm_id, fa.name AS farmer_name, c.crop_name, f.area_in_acres
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id
+WHERE f.area_in_acres BETWEEN 10 AND 20;
+
+-- Query: Show total farm area by farmer and crop combination
+SELECT fa.name AS farmer_name, c.crop_name, SUM(f.area_in_acres) AS total_area
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id
+GROUP BY fa.name, c.crop_name
+ORDER BY total_area DESC;
+
+-- Query: Find crops that have been grown in all seasons
+SELECT c.crop_name
+FROM Crops c
+WHERE (SELECT COUNT(DISTINCT season) FROM Crops) = 
+      (SELECT COUNT(DISTINCT c2.season) 
+       FROM Farms f2 
+       JOIN Crops c2 ON f2.crop_id = c2.crop_id 
+       WHERE c2.crop_name = c.crop_name);
+
+-- Query: List farmers with farms in multiple years
+SELECT fa.name AS farmer_name, COUNT(DISTINCT f.harvest_year) AS year_count
+FROM Farmers fa
+JOIN Farms f ON fa.farmer_id = f.farmer_id
+GROUP BY fa.name
+HAVING COUNT(DISTINCT f.harvest_year) > 1;
+
+-- Query: Show average farm area by harvest year
+SELECT harvest_year, AVG(area_in_acres) AS avg_area
+FROM Farms
+GROUP BY harvest_year;
+
+-- Query: Find the highest yielding farm per crop
+SELECT c.crop_name, fa.name AS farmer_name, f.area_in_acres
+FROM Farms f
+JOIN Farmers fa ON f.farmer_id = fa.farmer_id
+JOIN Crops c ON f.crop_id = c.crop_id
+WHERE f.area_in_acres = (
+    SELECT MAX(f2.area_in_acres)
+    FROM Farms f2
+    JOIN Crops c2 ON f2.crop_id = c2.crop_id
+    WHERE c2.crop_name = c.crop_name
+);
+
+-- Query: List all farmers and their total farm area
+SELECT fa.name AS farmer_name, COALESCE(SUM(f.area_in_acres), 0) AS total_area
+FROM Farmers fa
+LEFT JOIN Farms f ON fa.farmer_id = f.farmer_id
+GROUP BY fa.name;
+
+-- Query: Show crops grown in the most recent harvest year
+SELECT c.crop_name, COUNT(f.farm_id) AS farm_count
+FROM Farms f
+JOIN Crops c ON f.crop_id = c.crop_id
+WHERE f.harvest_year = (SELECT MAX(harvest_year) FROM Farms)
+GROUP BY c.crop_name;
+
+-- Query: Find the percentage of total farm area for each crop
+SELECT c.crop_name, 
+       SUM(f.area_in_acres) AS crop_area,
+       (SUM(f.area_in_acres) * 100.0 / (SELECT SUM(area_in_acres) FROM Farms)) AS percentage
+FROM Farms f
+JOIN Crops c ON f.crop_id = c.crop_id
+GROUP BY c.crop_name
+ORDER BY percentage DESC;
